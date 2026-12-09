@@ -36,6 +36,7 @@ Validadas com Zod **uma vez por isolate** e memoizadas (objeto imutável `AppCon
 | `WEBAUTHN_RP_ID_ADMIN` | string | `admin.orbia.com.br` | RP ID dos administradores |
 | `OUTBOX_BATCH_SIZE`, `OUTBOX_WINDOW`, `OUTBOX_PER_TENANT`, `JOB_BATCH_SIZE` | inteiros | `10`, `200`, `2`, `20` | Tamanhos de lote; maiores no Paid (ADR-032). Testes usam 1–2 |
 | `NOTIFICATIONS_VIA_QUEUE` | boolean | `false` | Liga o caminho por Queue (spike 12) |
+| `MAILPIT_API_URL` | URL \| ausente | — | Só `local`/`test` (o parser recusa nos demais). Envio de e-mail de desenvolvimento pela API HTTP do Mailpit (spike 5). Nativo: `http://localhost:8025`; container de dev: `http://mailpit:8025` via variável do processo |
 | `COOKIE_SECURE` | boolean | `true` | `false` permitido só em `local`/`test`. Com `false`, o prefixo `__Host-` é removido do nome (navegadores rejeitam `__Host-` sem `Secure`). Spike 7 verifica se `*.localhost` aceita `Secure` em HTTP, o que permitiria manter `__Host-` também no LOCAL |
 | **Segredos** (`wrangler secret put … --env <env>`) | | | |
 | `CF_API_TOKEN` | segredo | — | Escopo mínimo: Custom Hostnames da zona |
@@ -63,7 +64,9 @@ Esqueleto do `wrangler.jsonc` (será criado na F1):
   "name": "orbia",
   "main": "./worker/index.ts",
   "compatibility_date": "<data da F1>",
-  "assets": { "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/agendar/manifest.webmanifest", "/painel/manifest.webmanifest", "/icons/*", "/"] },
+  // Implementado na F1 etapa 3 (spike 7): sem fallback SPA; o Worker serve o index.html de cada entrada (deep links).
+  // Manifests e ícones (spike 10) entram na lista quando existirem.
+  "assets": { "binding": "ASSETS", "not_found_handling": "none", "run_worker_first": ["/", "/agendar/*", "/painel/*", "/admin/*"] },
   "triggers": { "crons": ["* * * * *"] },
   // LOCAL (top-level)
   "vars": { "ENVIRONMENT": "local", "PLATFORM_ROOT_DOMAIN": "localhost", "ADMIN_HOST": "admin.localhost", "TENANT_OVERRIDE_ENABLED": "true", "PUBLIC_URL_SCHEME": "http", "COOKIE_SECURE": "false" },
@@ -105,7 +108,7 @@ else                                         → 404 genérico
 - Em DEVELOPMENT, o host `workers.dev` responde como admin; tenants via override.
 - Cookies de sessão têm **nomes distintos** para plataforma (`orbia_psession`) e tenant (`orbia_tsession`), com ou sem prefixo `__Host-`, para não colidirem quando admin e tenant compartilham o mesmo host (workers.dev).
 
-**Assets estáticos e hosts inexistentes:** assets são servidos sem invocar o Worker, então qualquer host do curinga (inclusive tenant inexistente ou suspenso) recebe o shell do SPA. Só a API responde 404/indisponível, e o SPA mostra a tela correspondente. Aceito: nenhum dado é exposto pelo shell.
+**Assets estáticos e hosts inexistentes:** com `run_worker_first` nos prefixos das entradas (F1 etapa 3, spike 7), o HTML das entradas passa pelo Worker: host desconhecido recebe 404 também nas páginas. Só os arquivos com hash (`/assets/*`) são servidos sem invocar o Worker a qualquer host do curinga. Aceito: nenhum dado é exposto por eles.
 - Isso não fere a regra "nunca confiar em `tenant_id` do frontend": é recurso de desenvolvimento, desligado por construção em ambientes reais e coberto por teste.
 
 ## 5. Testes sem domínio

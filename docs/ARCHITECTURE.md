@@ -62,6 +62,7 @@ CRUDs simples podem ter apenas `routes → service → repo`.
 ```
 orbia/
   apps/platform/                 # único deploy
+    agendar/ painel/ admin/      # index.html de cada entrada (URL = diretório; F1 etapa 3)
     src/                         # React
       entries/agendar/           # PWA cliente final (escopo /agendar/)
       entries/painel/            # PWA equipe (escopo /painel/)

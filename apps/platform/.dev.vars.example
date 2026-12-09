@@ -28,6 +28,6 @@ TURNSTILE_SECRET=
 VAPID_PRIVATE_KEY=
 
 # --- E-mail no LOCAL: Mailpit (docker compose up -d) ---
-# SMTP em localhost:1025; UI/API HTTP em http://localhost:8025.
-# A forma de envio a partir do Worker (HTTP API ou SMTP) é definida no spike 5 (etapa 3+);
-# as variáveis correspondentes entram nesse momento.
+# O Worker envia pela API HTTP (spike 5). MAILPIT_API_URL fica no wrangler.jsonc (http://localhost:8025);
+# no container de dev é sobrescrita pela variável do processo (http://mailpit:8025). Não defina aqui:
+# a precedência entre .dev.vars e a sobrescrita do vite.config.ts não foi testada.

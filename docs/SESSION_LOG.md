@@ -26,15 +26,16 @@ Diário de continuidade do desenvolvimento do Orbia. Permite interromper o traba
 
 ---
 
-## Estado atual (atualizado em 2026-12-09 15:29 −03:00)
+## Estado atual (atualizado em 2026-12-09 18:05 −03:00)
 
 | Item | Situação |
 |---|---|
 | Fase | **F1 em andamento** |
-| Etapa | Etapa 1 aprovada e commitada (`8bd4808`); **etapa 2 implementada** (Docker/Mailpit) — aguarda revisão do proprietário |
-| Código | Workspaces, TypeScript, ESLint, Prettier, registry com `core.health`; Docker Compose com Mailpit e imagem de dev opcional. Sem funcionalidade de produto |
-| Git | Branch `main`; commits `bb91a74` (docs F0.1/F0.2) e `8bd4808` (etapa 1). Etapa 2 **não commitada** (commit só com autorização) |
-| Próximo marco | Revisão da etapa 2 → autorização de commit e da etapa 3 (React + Vite + Workers) |
+| Etapa | Etapas 1 (`8bd4808`) e 2 (`d22298f`) concluídas e commitadas; **etapa 3 implementada** (React + Vite + Workers, spikes 5 e 7) e ajustada após as revisões 1 (hostname, job runner — aprovadas) e 2 (intervalo de porta) do proprietário — aguarda confirmação final |
+| Código | Worker Hono (config Zod, resolução de host, override de dev, erros tipados, cron em lotes, envio ao Mailpit), três entradas React, testes unitários Vitest. Tenants e `job_state` em memória até as etapas 4/5. Sem funcionalidade de produto |
+| Git | Branch `main`; último commit `d22298f` (etapa 2). Etapa 3 **não commitada** (commit não autorizado) |
+| Revisão | Pacotes em `review/F1/etapa-01`, `etapa-02` e `etapa-03` (ignorados pelo Git) |
+| Próximo marco | Avaliação da etapa 3 → autorização de commit e da etapa 4 (D1 + Drizzle) |
 
 ### Pré-requisitos externos pendentes (fornecidos pelo proprietário)
 
@@ -49,13 +50,153 @@ Diário de continuidade do desenvolvimento do Orbia. Permite interromper o traba
 
 > 1. Ler `CLAUDE.md`, `README.md`, este arquivo, `docs/ROADMAP.md`, `docs/F1_PLAN.md` e os ADRs da tarefa.
 > 2. Conferir `git status`/`git log` com este registro e sinalizar divergências.
-> 3. Confirmar com o proprietário a revisão da etapa 2, a autorização de commit e a **autorização explícita da etapa 3**.
-> 4. **Próxima atividade da F1:** etapa 3 — `apps/platform` com Cloudflare Vite Plugin, Hono, React, três entradas, `AppConfig` (Zod), `wrangler.jsonc`, middlewares e cron mínimo (inclui spike 7; spike 5 usa o Mailpit desta etapa).
-> 5. ADRs 028 e 030: aguardam revisão técnica do proprietário; **não alterar o status em DECISIONS** até a aprovação.
+> 3. Aguardar a revisão dos ajustes da etapa 3 (pacote `review/F1/etapa-03/`, regerado na Sessão 10); commit só com autorização.
+> 4. **Próxima atividade da F1 (não iniciar sem aprovação):** etapa 4 — D1 + Drizzle (`packages/db`, schema por base, drizzle-kit, `getTenantDb`, migrations locais). Inclui trocar o diretório de tenants e o `JobStateStore` em memória pelos adaptadores D1 (etapas 4/5).
+> 5. Decisões pendentes da etapa 3: ver Sessão 8, item 5 (inalteradas na Sessão 9).
+> 6. ADRs 028 e 030: aguardam revisão técnica do proprietário; **não alterar o status em DECISIONS** até a aprovação.
+> 7. **Regra permanente:** toda etapa termina com o pacote de revisão em `review/<fase>/etapa-<NN>/` (CLAUDE.md).
 
 ---
 
 ## Histórico
+
+### Sessão 2026-12-09 — Sessão 10: ajuste da revisão 2 da etapa 3 (início: não registrado · fim: 18:05 −03:00)
+
+#### 1. Estado atual
+Revisão 2 do proprietário: correções de hostname e job runner **aprovadas**; pedido um último ajuste (intervalo de porta), feito. Etapa 3 não commitada; aguarda confirmação final.
+
+#### 2. O que foi concluído
+| Entrega | Validação |
+|---|---|
+| `normalizeHost` recusa porta > 65535 | Testes: `localhost:65535` aceito; `localhost:65536` e `tenant-a.localhost:99999` recusados |
+
+#### 3. Arquivos alterados
+`apps/platform/worker/tenancy/{host.ts, host.test.ts}` (não rastreados), `docs/SESSION_LOG.md`. Fora do Git: `review/F1/etapa-03/{orbia-f1-etapa-03.zip, resumo.md}` regerados.
+
+#### 4. Decisões técnicas
+Nenhuma nova.
+
+#### 5. Decisões pendentes
+Inalteradas (Sessão 8, item 5). ADRs 028 e 030 pendentes; status não alterado.
+
+#### 6. Problemas conhecidos / limitações
+Inalterados (Sessões 8 e 9).
+
+#### 7. Testes
+- [LOCAL Windows] `npm run check` → código 0 (63 testes).
+- Não refeitos: container, smoke do spike 7 (mudança restrita a `host.ts` e seu teste).
+
+#### 8. Próximas tarefas
+Aguardar a confirmação final. Commit da etapa 3 e etapa 4 só com autorização explícita.
+
+#### 9. Ponto de retomada
+Ver "Ponto de retomada atual".
+
+---
+
+### Sessão 2026-12-09 — Sessão 9: ajustes da revisão da etapa 3 (início: não registrado · fim: 17:55 −03:00)
+
+#### 1. Estado atual
+Etapa 3 ajustada conforme a 1ª revisão técnica do proprietário; não commitada; aguarda nova revisão.
+
+#### 2. O que foi concluído
+| Entrega | Validação |
+|---|---|
+| `normalizeHost` (`worker/tenancy/host.ts`) com validação DNS via `isValidHostname`: rótulos de 1 a 63 caracteres `[a-z0-9-]`, sem rótulo vazio, sem hífen nas pontas, nome com até 253; porta só `:` + 1–5 dígitos; preserva `localhost`, porta, maiúsculas e ponto final | 28 testes em `host.test.ts` (positivos e negativos) |
+| `AppConfig`: hostnames (`PLATFORM_ROOT_DOMAIN`, `ADMIN_HOST`, `WEBAUTHN_RP_ID_*`) validados com a mesma regra (maiúsculas convertidas; porta, ponto final, esquema e `_` recusados) | Testes novos em `config.test.ts` |
+| Job runner: removida a afirmação de idempotência do job de exemplo; comentário explica que efeito aplicado + falha no `store.put` reprocessa o lote; testes renomeados e documentados como progressão sequencial e convergência em memória | Revisão de texto; testes passam |
+
+#### 3. Arquivos alterados
+`apps/platform/worker/{tenancy/host.ts, tenancy/host.test.ts, config.ts, config.test.ts, jobs/runner.ts, jobs/runner.test.ts}` (todos ainda não rastreados), `docs/SESSION_LOG.md`. Fora do Git: `review/F1/etapa-03/{orbia-f1-etapa-03.zip, resumo.md}` regerados.
+
+#### 4. Decisões técnicas
+- Uma única função `isValidHostname` serve ao `normalizeHost` e ao `AppConfig` (mesma regra na borda e na configuração).
+- Rótulo só numérico e IPv4 continuam aceitos pela sintaxe; não resolvem tenant (caem em `unknown`).
+- Idempotência real, lease e recuperação do job runner **não** foram antecipados: ficam para a implementação persistente da etapa 5 (D1, `control.job_state`).
+
+#### 5. Decisões pendentes
+Inalteradas (Sessão 8, item 5). ADRs 028 e 030 seguem pendentes; status não alterado.
+
+#### 6. Problemas conhecidos / limitações
+- Os testes do job runner demonstram progressão sequencial e convergência com estado em memória; **não** demonstram idempotência diante de falhas.
+- Demais limitações da Sessão 8 inalteradas.
+
+#### 7. Testes
+- [LOCAL Windows] `npm run check` → código 0 (typecheck, lint, format, **60 testes**, build).
+- [CONTAINER] `typecheck` + `npm test` → 60/60.
+- [LOCAL Windows] spike 7 `smoke.mjs` contra `vite dev` → 49/49 (sem regressão); `Host: -bad.localhost` → 404.
+- Não refeitos: spike 5, preview, container dev server, Chrome (código dessas partes não mudou).
+
+#### 8. Próximas tarefas
+Aguardar a revisão do proprietário. Commit da etapa 3 e etapa 4 só com autorização explícita.
+
+#### 9. Ponto de retomada
+Ver "Ponto de retomada atual".
+
+---
+
+### Sessão 2026-12-09 — Sessão 8: commit da etapa 2 e F1 etapa 3 (início: não registrado · fim: 13:55 −03:00)
+
+#### 1. Estado atual
+Etapa 2 commitada (`d22298f`). Etapa 3 implementada e validada [LOCAL] (Windows nativo e container); não commitada.
+
+#### 2. O que foi concluído
+| Entrega | Validação |
+|---|---|
+| Commit `d22298f` (etapa 2), após `git diff`, varredura de segredos, `npm run check` e `docker compose config` | Árvore limpa (exceto `packages.zip`, arquivo do usuário, não tocado) |
+| Decisões do proprietário nesta sessão: (a) diretório de tenants e `job_state` por **interface + adaptador em memória** até as etapas 4/5; (b) **Vitest unitário agora** (pool-workers, cobertura, Playwright e CI seguem na etapa 6) | Registradas |
+| `apps/platform`: Vite 8 + `@cloudflare/vite-plugin` 1.72.1 + React 19 + Tailwind 4 + shadcn/ui (só `Card`); `wrangler.jsonc` (LOCAL + `env.development/staging/production`, sem D1, sem deploy) | build OK [LOCAL] |
+| Worker Hono: `requestId`, `AppConfig` Zod (memoizado, regras por ambiente), normalização de host, resolução admin → tenant → override, rotas `/__dev/*` (override ADR-018 e e-mail), bootstraps `/api/public`, `/api/t`, `/api/admin`, entradas servidas pelo Worker (deep links), redirecionamento de `/painel/` em domínio próprio, erros tipados, `scheduled()` com job de exemplo em lotes | testes unitários + smoke HTTP + navegador [LOCAL] |
+| `packages/contracts`: schemas Zod dos bootstraps | typecheck |
+| Docker: `VITE_HOST=0.0.0.0`, `VITE_USE_POLLING=true`, `MAILPIT_API_URL=http://mailpit:8025` no serviço `app` | matriz 49/49 e spike 5 no container [LOCAL] |
+| Spike 5 (Worker → Mailpit, API HTTP) | **Aprovado [LOCAL]** — `spikes/05-mailpit/RESULTS.md` |
+| Spike 7 (multi-entry, `*.localhost`, cookies, deep links) | **Aprovado [LOCAL] no Chrome/Windows; parcial** — `spikes/07-vite-routing/RESULTS.md` |
+| Regra permanente do pacote de revisão (CLAUDE.md) e pacotes `review/F1/etapa-01..03` | ZIPs validados (ver resumo de cada etapa) |
+
+#### 3. Arquivos alterados
+- Novos: `apps/platform/{wrangler.jsonc, vite.config.ts, vitest.config.ts, components.json, tsconfig.{app,worker,node}.json}`, `apps/platform/{agendar,painel,admin}/index.html`, `apps/platform/src/**` (entradas, `BootstrapScreen`, `Card`, `utils`, CSS), `apps/platform/worker/{app,config,env,errors,index}.ts`, `worker/tenancy/*`, `worker/jobs/*`, `worker/infra/email/mailpit.ts`, testes `*.test.ts`, `packages/contracts/src/bootstrap.ts`, `spikes/05-mailpit/*`, `spikes/07-vite-routing/*`.
+- Modificados: `package.json`, `package-lock.json`, `apps/platform/{package.json, tsconfig.json, .dev.vars.example}`, `packages/contracts/{package.json, src/index.ts}`, `docker-compose.yml`, `.gitignore` (`review/`), `CLAUDE.md`, `README.md`, `docs/{ARCHITECTURE, ENVIRONMENTS, DECISIONS (só linhas 5 e 7 de "Resultado dos spikes"), ROADMAP, SESSION_LOG}.md`.
+- Removidos: nenhum.
+
+#### 4. Decisões técnicas
+- `@cloudflare/vite-plugin` **1.72.1** (não 2.0.0): a 2.0 (08/12/2026) exige `cloudflare.config.ts` e recusa `wrangler.jsonc`, previsto no plano. `wrangler` fixado em **4.171.0** (versão exata exigida pelo plugin; evita cópia duplicada de wrangler/miniflare/workerd). Hono **4.13.24** (5.0.0 lançada em 08/12/2026, não adotada). TypeScript segue em 6.0.x.
+- `compatibility_date` = 2026-12-01 (data do workerd empacotado).
+- Assets: `not_found_handling: "none"` + `run_worker_first` em `/`, `/agendar/*`, `/painel/*`, `/admin/*`; o Worker devolve o `index.html` da entrada (deep links). Substitui o esqueleto com fallback SPA do ENVIRONMENTS §3 (atualizado).
+- Ambientes remotos no `wrangler.jsonc` com domínios vazios: a config falha no boot (fail-closed) até a definição dos domínios.
+- Nova variável `MAILPIT_API_URL` (só `local`/`test`), documentada no ENVIRONMENTS §2.
+- HMR no container exige polling (`VITE_USE_POLLING`).
+
+#### 5. Decisões pendentes
+- Avaliação da etapa 3, autorização de commit e da etapa 4.
+- Conflito documental: DNS_ROUTING §7 ("workers.dev responde como admin; tenants via override") × MULTITENANCY §2 (admin é resolvido antes do override) — com `ADMIN_HOST` = host do workers.dev, o override nunca é alcançado. Não alterado; precisa de decisão antes do DEVELOPMENT remoto.
+- `COOKIE_SECURE` no LOCAL: Chrome aceita `Secure`/`__Host-` em `http://*.localhost` gravados por JS e `Secure` do servidor em `http://localhost`; manter `false` ou passar a `true` depende de decisão e dos demais navegadores.
+- Migração futura para `@cloudflare/vite-plugin` 2.x (`cloudflare.config.ts`) — exigiria revisar o ENVIRONMENTS §3.
+- Divergência ROADMAP (spike 5 "HTTP/SMTP") × DECISIONS ("HTTP API"); SMTP não testado.
+- Regra do `ADMIN_HOST` implementada como "fora da raiz ou subdomínio listado em `RESERVED_SUBDOMAINS`" (interpretação de "não pode coincidir com host de tenant").
+- ADRs 028/030 (revisão técnica); demais pendências anteriores.
+
+#### 6. Problemas conhecidos / limitações
+- O CLI do shadcn (4.24.1) instalou um pacote npm indevido (`cn`) e gravou o componente em `apps/platform/@/…`; corrigido manualmente (pacote removido, componente movido, import ajustado).
+- `npm` 11 não executou os `postinstall` de `esbuild` e `workerd` (política de install-scripts); os binários vêm das dependências opcionais por plataforma e funcionaram no Windows e no Linux.
+- `miniflare` empacotado pelo plugin é `5.20261201.0-beta`.
+- No Windows o Vite escuta só em `::1` (`localhost`); `127.0.0.1:5173` recusa conexão no dev nativo.
+- `/favicon.ico` 404 (ícones entram com o spike 10).
+- **Correção de registros anteriores:** os horários de fim das Sessões 5, 6 e 7 (14:59, 15:14 e 15:29 "−03:00") estão em **UTC**, não em −03:00: o `TZ=America/Sao_Paulo date` do Git Bash foi ignorado e devolveu UTC. Horários corretos: **11:59, 12:14 e 12:29 −03:00**. Evidências: mensagem do Mailpit com `Date=2026-12-09T16:21:13Z` enquanto o `date` marcava ~16:21; `Get-Date` do PowerShell = 13:51 −03:00 com `date -u` = 16:51 UTC. As entradas commitadas não foram reescritas (regra deste arquivo). A partir desta sessão, a hora vem do `Get-Date` do PowerShell.
+- Estado do cron e diretório de tenants em memória (perdidos ao reciclar o isolate) até as etapas 4/5.
+
+#### 7. Testes
+- [LOCAL Windows] `npm run check` (typecheck, lint, format:check, 30 testes unitários Vitest, build) → código 0.
+- [LOCAL Windows] spike 7: matriz 49/49 em `vite dev` e `vite preview`; Chrome 158: cookies gravados por JS (`Secure`/`__Host-` em `http://tenant-a.localhost`), cookie `Secure` enviado pelo servidor (`Set-Cookie` com `COOKIE_SECURE=true` temporário em `.dev.vars`, em `http://localhost`, removido em seguida), deep links, override, redirecionamento.
+- [LOCAL Windows] spike 5: envio/recebimento (dev e preview), falha tipada com Mailpit parado.
+- [LOCAL container] `npm ci` + `npm run check` → código 0; matriz 49/49 (do host e de dentro do container); spike 5 via `mailpit:8025`; HMR reprovado sem polling e aprovado com polling.
+- [LOCAL] cron: `/cdn-cgi/local/scheduled` → `{"outcome":"ok"}`, cursor 20 → 40 (lote 20).
+- **Não executados:** testes de integração com `@cloudflare/vitest-pool-workers`, E2E Playwright, cobertura, CI (etapa 6); qualquer teste [DEV-REMOTO] (sem conta Cloudflare); Firefox/Safari/Edge.
+
+#### 8. Próximas tarefas
+- Ver "Ponto de retomada atual".
+
+#### 9. Ponto de retomada
+- Ver "Ponto de retomada atual" no topo deste arquivo.
 
 ### Sessão 2026-12-09 — Sessão 7: commits autorizados e F1 etapa 2 (início: não registrado · fim: 15:29 −03:00)
 

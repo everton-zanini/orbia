@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": ".tsbuild/worker",
+    "tsBuildInfoFile": ".tsbuild/worker.tsbuildinfo",
+    "types": ["@cloudflare/workers-types"]
+  },
+  "include": ["worker"],
+  "references": [{ "path": "../../packages/contracts" }]
+}

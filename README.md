@@ -2,7 +2,7 @@
 
 Plataforma SaaS multi-tenant e white-label de agendamentos para barbearias, salões, clínicas, studios e profissionais autônomos.
 
-> **Status:** documentação de arquitetura aprovada (F0.2 aprovada em 27/11/2026). F1 (fundação técnica) **em andamento** conforme [docs/F1_PLAN.md](docs/F1_PLAN.md): etapas 1 (estrutura do repositório) e 2 (Docker/Mailpit) implementadas; ainda sem funcionalidade de produto. Estado detalhado e ponto de retomada: [docs/SESSION_LOG.md](docs/SESSION_LOG.md).
+> **Status:** documentação de arquitetura aprovada (F0.2 aprovada em 27/11/2026). F1 (fundação técnica) **em andamento** conforme [docs/F1_PLAN.md](docs/F1_PLAN.md): etapas 1 e 2 concluídas; etapa 3 (React + Vite + Workers, spikes 5 e 7) implementada e em revisão; ainda sem funcionalidade de produto. Estado detalhado e ponto de retomada: [docs/SESSION_LOG.md](docs/SESSION_LOG.md).
 
 ## Visão rápida
 
@@ -55,15 +55,19 @@ Pré-requisitos: Node 22.12+ (testado com 24), npm 10+, Docker com Compose v2+.
 git clone <repositório> orbia && cd orbia
 npm ci
 docker compose up -d          # Mailpit: UI em http://localhost:8025, SMTP em localhost:1025
-npm run check                 # typecheck + lint + formatação
-npm run dev                   # disponível a partir da F1 etapa 3
+npm run check                 # typecheck + lint + formatação + testes unitários + build
+npm run dev                   # http://admin.localhost:5173 · http://tenant-a.localhost:5173/agendar/ e /painel/
 ```
 
-Ainda não implementados (placeholders que falham com a etapa indicada): `dev`/`build` (etapa 3), `db:generate`/`db:migrate:local` (etapa 4), `db:seed:local` (etapa 5), `test`/`test:integration`/`e2e` (etapa 6). Ao fim da F1, `npm run dev` servirá `http://admin.localhost:5173`, `http://tenant-a.localhost:5173/agendar/` e `/painel/`.
+Hosts locais (tenants fixos em memória até a etapa 4/5): `admin.localhost`, `tenant-a.localhost`, `tenant-b.localhost` e `custom-tenant-a.localhost` (simula domínio próprio do tenant A). Em `localhost:5173`, `/__dev/tenant/<slug>` ativa o override de dev e `/__dev/tenant` o desfaz. Build de produção local: `npm run build && npm run preview -w @orbia/platform` (porta 4173). Cron local: `curl "http://localhost:5173/cdn-cgi/local/scheduled"`.
+
+Ferramentas fora do navegador não resolvem `*.localhost`: use o header `Host` (`curl -H "Host: tenant-a.localhost" http://localhost:5173/api/public/bootstrap`). No Windows, o Vite escuta em `localhost` (IPv6 `::1`); use `localhost`, não `127.0.0.1`.
+
+Ainda não implementados (placeholders que falham com a etapa indicada): `db:generate`/`db:migrate:local` (etapa 4), `db:seed:local` (etapa 5), `test:integration`/`e2e` (etapa 6).
 
 ### Variáveis locais
 
-Copie `apps/platform/.dev.vars.example` para `apps/platform/.dev.vars` (ignorado pelo git). Referência: [ENVIRONMENTS.md](docs/ENVIRONMENTS.md) §2.
+As variáveis do LOCAL já estão em `apps/platform/wrangler.jsonc`. Segredos locais (quando existirem) vão em `apps/platform/.dev.vars` (ignorado pelo git), a partir de `apps/platform/.dev.vars.example`; valores do `.dev.vars` sobrescrevem os do `wrangler.jsonc`. Referência: [ENVIRONMENTS.md](docs/ENVIRONMENTS.md) §2.
 
 ### Mailpit (e-mail local)
 
@@ -76,6 +80,7 @@ Copie `apps/platform/.dev.vars.example` para `apps/platform/.dev.vars` (ignorado
   curl http://localhost:8025/api/v1/messages      # ou abrir http://localhost:8025
   ```
 
+- O Worker envia e-mail de desenvolvimento pela API HTTP do Mailpit (spike 5): `curl -X POST -H "Host: localhost" http://localhost:5173/__dev/email`.
 - Parar: `docker compose down` (mantém as mensagens) · apagar tudo: `docker compose down -v`.
 
 ### Dev 100% em container (alternativa, ADR-011)
@@ -83,7 +88,7 @@ Copie `apps/platform/.dev.vars.example` para `apps/platform/.dev.vars` (ignorado
 ```bash
 docker compose --profile container-dev build app
 docker compose --profile container-dev run --rm app npm ci
-docker compose --profile container-dev up app      # executa `npm run dev` (a partir da etapa 3)
+docker compose --profile container-dev up app      # npm run dev em http://*.localhost:5173
 ```
 
-`node_modules` do container fica no volume `orbia_node_modules`, separado do host. Dentro da rede do Compose, o SMTP é `mailpit:1025`.
+`node_modules` do container fica no volume `orbia_node_modules`, separado do host. No container, o Vite escuta em `0.0.0.0` (`VITE_HOST`), usa polling para detectar edições feitas no Windows (`VITE_USE_POLLING`; sem ele o HMR não funciona no bind mount) e o Worker envia e-mail para `http://mailpit:8025` (`MAILPIT_API_URL`). Não rode o dev nativo e o do container ao mesmo tempo (ambos usam a porta 5173).

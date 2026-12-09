@@ -31,6 +31,11 @@ services:
       dockerfile: docker/dev.Dockerfile
     working_dir: /workspace
     command: ['npm', 'run', 'dev']
+    environment:
+      # Vite aceita conexões de fora do container; o Worker alcança o Mailpit pela rede do Compose.
+      VITE_HOST: 0.0.0.0
+      VITE_USE_POLLING: 'true'
+      MAILPIT_API_URL: http://mailpit:8025
     volumes:
       - .:/workspace
       # node_modules do Linux separado do host (binários nativos diferentes do Windows).

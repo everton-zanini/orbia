@@ -19,3 +19,6 @@ Thumbs.db
 # TypeScript (project references)
 .tsbuild/
 *.tsbuildinfo
+
+# Pacotes de revisão técnica por etapa (CLAUDE.md); não fazem parte do produto
+review/

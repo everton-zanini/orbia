@@ -219,9 +219,9 @@ Histórico de revisões:
 | 2 | Rate limiting binding no Free | — | Segurança da página pública |
 | 3 | Cache API em rotas de zona/custom hostnames | — | ADR-008 |
 | 4 | Triggers SQLite no D1 (só se plano B) | — | ADR-003 |
-| 5 | Mailpit via HTTP API a partir do workerd | — | Dev de e-mail |
+| 5 | Mailpit via HTTP API a partir do workerd | **Aprovado [LOCAL]** (09/12/2026): envio e recebimento conferidos no Windows nativo, no build (preview) e no container; falha tipada com Mailpit parado. SMTP via sockets não testado. Ver `spikes/05-mailpit/RESULTS.md` | Dev de e-mail |
 | 6 | Lib de Web Push compatível com Workers | — | F5 |
-| 7 | Vite Plugin + entradas `/agendar/`, `/painel/`, `/admin/` + `*.localhost` + cookies | — | ENVIRONMENTS |
+| 7 | Vite Plugin + entradas `/agendar/`, `/painel/`, `/admin/` + `*.localhost` + cookies | **Aprovado [LOCAL] no Chrome/Windows; parcial** (09/12/2026): matriz 49/49 em dev, preview e container; deep links via `run_worker_first` + `not_found_handling: "none"`; Chrome aceita `Secure`/`__Host-` em `http://*.localhost` gravados por JS e `Secure` enviado pelo servidor em `http://localhost` (`__Host-` do servidor em `*.localhost` não testado); Firefox/Safari/Edge não testados; HMR no container exige polling. Ver `spikes/07-vite-routing/RESULTS.md` | ENVIRONMENTS |
 | 8 | `WITHOUT ROWID` + FK composta no D1 e no Drizzle | — | ADR-028 |
 | 9 | `rows_written` real por índice/UPDATE/índice parcial | — | CLOUDFLARE_LIMITS §2 |
 | 10 | Duas PWAs instaladas no mesmo hostname (dispositivos reais) | — | ADR-010 |
