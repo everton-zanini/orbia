@@ -32,6 +32,10 @@ Validadas com Zod **uma vez por isolate** e memoizadas (objeto imutável `AppCon
 | `CF_ZONE_ID` | string \| vazio | — | Zona da Cloudflare for SaaS |
 | `TENANT_OVERRIDE_ENABLED` | boolean | `false` | Só aceito em `local`/`development`/`test` (§4) |
 | `PUBLIC_URL_SCHEME` | `http` \| `https` | `https` | `http` só em `local` |
+| `WEBAUTHN_RP_ID_TENANT` | string | `orbia.com.br` | RP ID da equipe dos tenants (ADR-029, hipótese); LOCAL `localhost` (spike 13); DEVELOPMENT = host do workers.dev |
+| `WEBAUTHN_RP_ID_ADMIN` | string | `admin.orbia.com.br` | RP ID dos administradores |
+| `OUTBOX_BATCH_SIZE`, `OUTBOX_WINDOW`, `OUTBOX_PER_TENANT`, `JOB_BATCH_SIZE` | inteiros | `10`, `200`, `2`, `20` | Tamanhos de lote; maiores no Paid (ADR-032). Testes usam 1–2 |
+| `NOTIFICATIONS_VIA_QUEUE` | boolean | `false` | Liga o caminho por Queue (spike 12) |
 | `COOKIE_SECURE` | boolean | `true` | `false` permitido só em `local`/`test`. Com `false`, o prefixo `__Host-` é removido do nome (navegadores rejeitam `__Host-` sem `Secure`). Spike 7 verifica se `*.localhost` aceita `Secure` em HTTP, o que permitiria manter `__Host-` também no LOCAL |
 | **Segredos** (`wrangler secret put … --env <env>`) | | | |
 | `CF_API_TOKEN` | segredo | — | Escopo mínimo: Custom Hostnames da zona |
@@ -59,7 +63,7 @@ Esqueleto do `wrangler.jsonc` (será criado na F1):
   "name": "orbia",
   "main": "./worker/index.ts",
   "compatibility_date": "<data da F1>",
-  "assets": { "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/manifest.webmanifest", "/icons/*"] },
+  "assets": { "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/agendar/manifest.webmanifest", "/painel/manifest.webmanifest", "/icons/*", "/"] },
   "triggers": { "crons": ["* * * * *"] },
   // LOCAL (top-level)
   "vars": { "ENVIRONMENT": "local", "PLATFORM_ROOT_DOMAIN": "localhost", "ADMIN_HOST": "admin.localhost", "TENANT_OVERRIDE_ENABLED": "true", "PUBLIC_URL_SCHEME": "http", "COOKIE_SECURE": "false" },

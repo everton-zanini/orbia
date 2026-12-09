@@ -96,6 +96,7 @@ Remoção: DELETE /custom_hostnames/{id} + linha removida/desativada
 - Status persistido: `verification_status`, `ssl_status`, `last_checked_at`, `last_error`.
 - Nada é marcado ativo sem confirmação da API da Cloudflare (sem simulação).
 - Se `SAAS_CNAME_TARGET`/`CF_ZONE_ID`/`CF_API_TOKEN` não estiverem configurados no ambiente, o recurso aparece como **indisponível** na UI.
+- Domínio próprio serve **apenas a PWA pública** (`/agendar/`). `/painel/` em domínio próprio redireciona para `https://<slug>.<root>/painel/`, porque passkeys da equipe usam RP ID da plataforma (ADR-029, [AUTHENTICATION.md](AUTHENTICATION.md)).
 - `custom_origin_server` por hostname é ignorado quando a rota do Worker casa; qualquer lógica por host fica no Worker (header `Host` ou `request.cf.hostMetadata`).
 - O cliente que já usa Cloudflare na própria zona e deixa o CNAME **proxied** também funciona via rota `*/*`. **[VALIDAR em staging]**
 
