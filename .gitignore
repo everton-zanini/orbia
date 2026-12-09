@@ -15,3 +15,7 @@ test-results/
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+
+# TypeScript (project references)
+.tsbuild/
+*.tsbuildinfo

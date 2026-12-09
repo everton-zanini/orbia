@@ -1,0 +1,9 @@
+# Documentação é editada à mão; nunca formatar automaticamente.
+docs/
+*.md
+package-lock.json
+node_modules/
+dist/
+.tsbuild/
+.wrangler/
+coverage/

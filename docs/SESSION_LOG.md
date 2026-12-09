@@ -26,15 +26,15 @@ Diário de continuidade do desenvolvimento do Orbia. Permite interromper o traba
 
 ---
 
-## Estado atual (atualizado em 2026-12-09 14:59 −03:00)
+## Estado atual (atualizado em 2026-12-09 15:14 −03:00)
 
 | Item | Situação |
 |---|---|
-| Fase | **F0.2 aprovada**; **plano da F1 aprovado** |
-| Etapa | **Aguardando autorização explícita do proprietário para iniciar a codificação da F1** |
-| Código | Nenhum código de produto. Repositório só com documentação |
-| Git | Branch `main`; último commit `d732cc2` (F0). Alterações da F0.1, F0.2 e ajustes **não commitadas** (por instrução do usuário) |
-| Próximo marco | Autorização → F1 etapa 1 conforme `docs/F1_PLAN.md` |
+| Fase | **F1 em andamento** (F0.2 e plano da F1 aprovados) |
+| Etapa | **Etapa 1 aprovada** (estrutura do repositório); etapa 2 autorizada |
+| Código | Estrutura de workspaces, TypeScript, ESLint, Prettier e registry com `core.health`. Sem funcionalidade de produto |
+| Git | Branch `main`; F0.1/F0.2 commitadas em `bb91a74`; etapa 1 commitada logo em seguida (autorizada em 09/12/2026) |
+| Próximo marco | Autorização → F1 etapa 2 (Docker/Mailpit) conforme `docs/F1_PLAN.md` |
 
 ### Pré-requisitos externos pendentes (fornecidos pelo proprietário)
 
@@ -49,13 +49,58 @@ Diário de continuidade do desenvolvimento do Orbia. Permite interromper o traba
 
 > 1. Ler `CLAUDE.md`, `README.md`, este arquivo, `docs/ROADMAP.md`, `docs/F1_PLAN.md` e os ADRs da tarefa.
 > 2. Conferir `git status`/`git log` com este registro e sinalizar divergências.
-> 3. Apresentar o resumo do estado e **confirmar com o proprietário a autorização explícita** para iniciar a codificação.
-> 4. ~~Corrigir a inconsistência ROADMAP × F1_PLAN~~ — **corrigida na Sessão 5 (2026-12-09)**.
-> 5. **Primeira atividade da F1:** etapa 1 — estrutura do repositório (npm workspaces, TypeScript, ESLint e organização dos pacotes `apps/platform`, `packages/domain`, `packages/db`, `packages/contracts`), sem módulos funcionais nem login definitivo.
+> 3. Confirmar com o proprietário a revisão da etapa 1, a decisão de commit e a **autorização explícita da etapa 2**.
+> 4. **Próxima atividade da F1:** etapa 2 — `docker-compose.yml` com Mailpit, `docker/dev.Dockerfile`, `.dev.vars.example`, documentação do clone ao `npm run dev`.
+> 5. ADRs 028 e 030: aguardam revisão técnica do proprietário; **não alterar o status em DECISIONS** até a aprovação.
 
 ---
 
 ## Histórico
+
+### Sessão 2026-12-09 — Sessão 6: F1 etapa 1 (início: não registrado · fim: 15:14 −03:00)
+
+#### 1. Estado atual
+F1 em andamento; etapa 1 implementada e validada localmente; etapas 2–7 não iniciadas.
+
+#### 2. O que foi concluído
+| Entrega (F1_PLAN etapa 1) | Validação |
+|---|---|
+| `.gitattributes` (LF), `.nvmrc` (24), `package.json` raiz com npm workspaces (`apps/platform`, `packages/domain`, `packages/db`, `packages/contracts`) e `engines` Node ≥ 22.12 | `npm ci` limpo [LOCAL] |
+| TypeScript 6.0.3 estrito: `tsconfig.base.json` + project references (`tsc -b`) | `npm run typecheck` sem erros [LOCAL] |
+| ESLint 10 flat + typescript-eslint 8 (`strictTypeChecked`), `--max-warnings 0`; `no-restricted-imports` proíbe `drizzle-orm*` e `@orbia/db/schema/tenant*` fora de `**/repo.ts` e `packages/db/**` | `npm run lint` sem erros; arquivo temporário fora de `repo.ts` → 2 violações; `repo.ts` e `packages/db` → 0 (temporários removidos) [LOCAL] |
+| Prettier 3 (docs e `*.md` ignorados; scripts restritos a código) | `npm run format:check` verde; diff dos docs inalterado [LOCAL] |
+| Scripts raiz: `typecheck`, `lint`, `format`, `format:check`, `check` funcionais; `dev`, `build`, `test`, `test:integration`, `e2e`, `db:*` como **placeholders** que saem com código 1 indicando a etapa | `npm run check` → código 0; `npm run dev` → código 1 [LOCAL] |
+| Registry mínimo: `worker/modules/define-module.ts`, `registry.ts`, `health/manifest.ts` (`core.health`, só dados) | typecheck/lint [LOCAL] |
+
+#### 3. Arquivos alterados
+- Criados: `.gitattributes`, `.nvmrc`, `.prettierrc.json`, `.prettierignore`, `eslint.config.js`, `package.json`, `package-lock.json`, `tsconfig.base.json`, `tsconfig.json`, `apps/platform/{package.json,tsconfig.json}`, `apps/platform/worker/modules/{define-module.ts,registry.ts,health/manifest.ts}`, `packages/{domain,db,contracts}/{package.json,tsconfig.json,src/index.ts}`.
+- Modificados: `.gitignore` (`.tsbuild/`, `*.tsbuildinfo`), `docs/ROADMAP.md` (status F1), `docs/SESSION_LOG.md`.
+- `docs/DECISIONS.md` **não** alterado (ADRs 028/030 pendentes de revisão do proprietário).
+
+#### 4. Decisões técnicas
+- TypeScript fixado em `~6.0.3`: typescript-eslint 8.75 exige `typescript <6.1` (TS 7.0.2 disponível, incompatível).
+- Scripts de etapas futuras como placeholders com falha explícita; `check` encadeia por ora só `typecheck → lint → format:check` e cresce a cada etapa.
+- Vitest não instalado: entra na etapa 6 (registry atual é só dados, sem lógica a testar).
+- `core.health` marcado `core: true` (módulo técnico não desligável); manifesto mínimo sem `settingsSchema`/`api`/`nav`/`provision`.
+- Regra de lint mais ampla que o texto do plano: bloqueia todo `drizzle-orm` fora de `repo.ts`/`packages/db` (também base control). Reavaliar na etapa 3/4 se o control plane precisar de outra exceção.
+
+#### 5. Decisões pendentes
+- Revisão da etapa 1 e autorização de commit.
+- Autorização da etapa 2.
+- ADRs 028 e 030 (revisão técnica do proprietário); demais pendências da Sessão 5.
+
+#### 6. Problemas conhecidos
+- Sem `.gitattributes` antes, o Git local (`core.autocrlf=true`) emitia avisos LF→CRLF; com o arquivo novo, os docs seguem em LF. Nenhuma renormalização foi feita no índice.
+
+#### 7. Testes
+- Executados [LOCAL]: `npm ci`, `npm run check` (typecheck + lint + format:check) → código 0; verificação manual da regra `no-restricted-imports`.
+- Testes automatizados (Vitest/Playwright): **nenhum** — previstos na etapa 6.
+
+#### 8. Próximas tarefas
+- Ver "Ponto de retomada atual".
+
+#### 9. Ponto de retomada
+- Ver "Ponto de retomada atual" no topo deste arquivo.
 
 ### Sessão 2026-12-09 — Sessão 5: retomada e correção documental (início: não registrado · fim: 14:59 −03:00)
 
