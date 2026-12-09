@@ -1,0 +1,46 @@
+# Serviços de apoio do ambiente LOCAL (ADR-011). Dev padrão: só Mailpit; o app roda nativo (`npm run dev`).
+name: orbia
+
+services:
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    restart: unless-stopped
+    ports:
+      # Só na interface local: a UI/API do Mailpit não tem autenticação.
+      - '127.0.0.1:1025:1025' # SMTP
+      - '127.0.0.1:8025:8025' # UI e API HTTP
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: 5000
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    volumes:
+      - mailpit-data:/data
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  # Alternativa opcional: dev 100% em container (ADR-011). Ativar com `--profile container-dev`.
+  app:
+    profiles: ['container-dev']
+    build:
+      context: .
+      dockerfile: docker/dev.Dockerfile
+    working_dir: /workspace
+    command: ['npm', 'run', 'dev']
+    volumes:
+      - .:/workspace
+      # node_modules do Linux separado do host (binários nativos diferentes do Windows).
+      - node_modules:/workspace/node_modules
+    ports:
+      - '127.0.0.1:5173:5173'
+    depends_on:
+      mailpit:
+        condition: service_healthy
+
+volumes:
+  mailpit-data:
+  node_modules:

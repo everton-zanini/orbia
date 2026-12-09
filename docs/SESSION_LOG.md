@@ -26,15 +26,15 @@ Diário de continuidade do desenvolvimento do Orbia. Permite interromper o traba
 
 ---
 
-## Estado atual (atualizado em 2026-12-09 15:14 −03:00)
+## Estado atual (atualizado em 2026-12-09 15:29 −03:00)
 
 | Item | Situação |
 |---|---|
-| Fase | **F1 em andamento** (F0.2 e plano da F1 aprovados) |
-| Etapa | **Etapa 1 aprovada** (estrutura do repositório); etapa 2 autorizada |
-| Código | Estrutura de workspaces, TypeScript, ESLint, Prettier e registry com `core.health`. Sem funcionalidade de produto |
-| Git | Branch `main`; F0.1/F0.2 commitadas em `bb91a74`; etapa 1 commitada logo em seguida (autorizada em 09/12/2026) |
-| Próximo marco | Autorização → F1 etapa 2 (Docker/Mailpit) conforme `docs/F1_PLAN.md` |
+| Fase | **F1 em andamento** |
+| Etapa | Etapa 1 aprovada e commitada (`8bd4808`); **etapa 2 implementada** (Docker/Mailpit) — aguarda revisão do proprietário |
+| Código | Workspaces, TypeScript, ESLint, Prettier, registry com `core.health`; Docker Compose com Mailpit e imagem de dev opcional. Sem funcionalidade de produto |
+| Git | Branch `main`; commits `bb91a74` (docs F0.1/F0.2) e `8bd4808` (etapa 1). Etapa 2 **não commitada** (commit só com autorização) |
+| Próximo marco | Revisão da etapa 2 → autorização de commit e da etapa 3 (React + Vite + Workers) |
 
 ### Pré-requisitos externos pendentes (fornecidos pelo proprietário)
 
@@ -49,13 +49,60 @@ Diário de continuidade do desenvolvimento do Orbia. Permite interromper o traba
 
 > 1. Ler `CLAUDE.md`, `README.md`, este arquivo, `docs/ROADMAP.md`, `docs/F1_PLAN.md` e os ADRs da tarefa.
 > 2. Conferir `git status`/`git log` com este registro e sinalizar divergências.
-> 3. Confirmar com o proprietário a revisão da etapa 1, a decisão de commit e a **autorização explícita da etapa 2**.
-> 4. **Próxima atividade da F1:** etapa 2 — `docker-compose.yml` com Mailpit, `docker/dev.Dockerfile`, `.dev.vars.example`, documentação do clone ao `npm run dev`.
+> 3. Confirmar com o proprietário a revisão da etapa 2, a autorização de commit e a **autorização explícita da etapa 3**.
+> 4. **Próxima atividade da F1:** etapa 3 — `apps/platform` com Cloudflare Vite Plugin, Hono, React, três entradas, `AppConfig` (Zod), `wrangler.jsonc`, middlewares e cron mínimo (inclui spike 7; spike 5 usa o Mailpit desta etapa).
 > 5. ADRs 028 e 030: aguardam revisão técnica do proprietário; **não alterar o status em DECISIONS** até a aprovação.
 
 ---
 
 ## Histórico
+
+### Sessão 2026-12-09 — Sessão 7: commits autorizados e F1 etapa 2 (início: não registrado · fim: 15:29 −03:00)
+
+#### 1. Estado atual
+Etapa 1 aprovada e commitada; etapa 2 (Docker/Mailpit) implementada e validada [LOCAL]; não commitada.
+
+#### 2. O que foi concluído
+| Entrega | Validação |
+|---|---|
+| Commit `bb91a74` — docs F0.1/F0.2, AUTHENTICATION, F1_PLAN, SESSION_LOG (até a Sessão 5), CLAUDE.md, correção ROADMAP×F1_PLAN | `git status`/`git diff` revisados; sem temporários nem segredos; `DECISIONS.md` commitado sem edição (ADRs 028/030 inalterados) |
+| Commit `8bd4808` — etapa 1 + ROADMAP/SESSION_LOG (Sessão 6) | Árvore limpa após o commit; índice todo em LF |
+| `docker-compose.yml`: Mailpit `v1.34.1` (versão fixada), SMTP 1025 e UI/API 8025 só em `127.0.0.1`, healthcheck `/mailpit readyz`, volume nomeado `mailpit-data` (`MP_DATABASE`) | `docker compose config` ok; container `healthy`; `/readyz` 200; UI 200 [LOCAL] |
+| SMTP | E-mail enviado com `curl smtp://localhost:1025` → `GET /api/v1/messages` retornou 1 mensagem com assunto e destinatário corretos [LOCAL] |
+| Persistência | Após `docker compose restart mailpit`, total = 1; mensagem de teste apagada via `DELETE /api/v1/messages` [LOCAL] |
+| `docker/dev.Dockerfile` (node:24-bookworm-slim) + serviço `app` (perfil `container-dev`, `node_modules` em volume) + `.dockerignore` | Imagem construída; no container: Node 24.23, `npm ci` e `npm run check` → código 0; `mailpit` resolvido na rede do Compose [LOCAL] |
+| `apps/platform/.dev.vars.example` com as variáveis do ENVIRONMENTS §2 (valores LOCAL; segredos vazios) | Revisão; `.gitignore` já ignora `.dev.vars` e libera o exemplo |
+| README: "Como rodar" (≤ 5 comandos), Mailpit, teste SMTP, dev em container; status | Revisão |
+
+#### 3. Arquivos alterados
+- Criados: `docker-compose.yml`, `docker/dev.Dockerfile`, `.dockerignore`, `apps/platform/.dev.vars.example`.
+- Modificados: `README.md`, `docs/ROADMAP.md`, `docs/SESSION_LOG.md`.
+
+#### 4. Decisões técnicas
+- Portas do Mailpit publicadas só em `127.0.0.1` (UI/API sem autenticação).
+- Imagem do Mailpit fixada em `v1.34.1` (reprodutibilidade); `node:24-bookworm-slim` para a imagem de dev.
+- Variáveis de e-mail do Worker **não** criadas: dependem do spike 5 (HTTP API × SMTP a partir do workerd), na etapa 3+.
+- Commit 1 montado com as versões de ROADMAP e SESSION_LOG anteriores à etapa 1 (staging seletivo), para separar docs e código.
+
+#### 5. Decisões pendentes
+- Revisão da etapa 2, autorização de commit e da etapa 3.
+- ADRs 028/030 (revisão técnica); demais pendências inalteradas.
+
+#### 6. Problemas conhecidos / limitações
+- Envio de e-mail **pelo Worker** (critério A13, spike 5) não testado: não há Worker até a etapa 3.
+- Serviço `app` (container-dev): `npm run dev` ainda é placeholder; o Vite precisará escutar em `0.0.0.0` dentro do container (ajuste na etapa 3).
+- Docker Desktop estava parado no início da sessão; foi iniciado pelo agente.
+- Testado só em Windows 11 + Docker Desktop 29.5.2 / Compose 5.1.4; Linux não testado.
+
+#### 7. Testes
+- Executados [LOCAL]: `docker compose config`, healthcheck, `/readyz`, envio SMTP + consulta à API, persistência após restart, build da imagem de dev, `npm ci` + `npm run check` no container e no host → código 0.
+- Testes automatizados (Vitest/Playwright): **nenhum** — etapa 6.
+
+#### 8. Próximas tarefas
+- Ver "Ponto de retomada atual".
+
+#### 9. Ponto de retomada
+- Ver "Ponto de retomada atual" no topo deste arquivo.
 
 ### Sessão 2026-12-09 — Sessão 6: F1 etapa 1 (início: não registrado · fim: 15:14 −03:00)
 

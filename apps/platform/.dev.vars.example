@@ -1,0 +1,33 @@
+# Modelo das variáveis do ambiente LOCAL (docs/ENVIRONMENTS.md §2).
+# Copie para `.dev.vars` (ignorado pelo git) e preencha os segredos com valores locais.
+# Nunca coloque aqui valores reais de staging/produção.
+
+ENVIRONMENT=local
+PLATFORM_ROOT_DOMAIN=localhost
+ADMIN_HOST=admin.localhost
+RESERVED_SUBDOMAINS=admin,www,api,app,customers,mail,status
+SAAS_CNAME_TARGET=
+CF_ZONE_ID=
+TENANT_OVERRIDE_ENABLED=true
+PUBLIC_URL_SCHEME=http
+COOKIE_SECURE=false
+# RP IDs: hipótese a validar no spike 13 (ADR-029).
+WEBAUTHN_RP_ID_TENANT=localhost
+WEBAUTHN_RP_ID_ADMIN=admin.localhost
+# Tamanhos de lote: valores padrão [HIPÓTESE]; definitivos pelo spike 11 (ADR-027).
+OUTBOX_BATCH_SIZE=10
+OUTBOX_WINDOW=200
+OUTBOX_PER_TENANT=2
+JOB_BATCH_SIZE=20
+NOTIFICATIONS_VIA_QUEUE=false
+
+# --- Segredos (valores locais quaisquer; vazios onde o recurso não é usado no LOCAL) ---
+CF_API_TOKEN=
+SESSION_PEPPER=
+TURNSTILE_SECRET=
+VAPID_PRIVATE_KEY=
+
+# --- E-mail no LOCAL: Mailpit (docker compose up -d) ---
+# SMTP em localhost:1025; UI/API HTTP em http://localhost:8025.
+# A forma de envio a partir do Worker (HTTP API ou SMTP) é definida no spike 5 (etapa 3+);
+# as variáveis correspondentes entram nesse momento.

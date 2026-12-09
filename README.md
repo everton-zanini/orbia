@@ -2,7 +2,7 @@
 
 Plataforma SaaS multi-tenant e white-label de agendamentos para barbearias, salões, clínicas, studios e profissionais autônomos.
 
-> **Status:** documentação de arquitetura aprovada (F0.2 aprovada em 27/11/2026). F1 (fundação técnica) planejada e aprovada em [docs/F1_PLAN.md](docs/F1_PLAN.md), não iniciada — aguarda autorização explícita — não há código executável. Estado detalhado e ponto de retomada: [docs/SESSION_LOG.md](docs/SESSION_LOG.md).
+> **Status:** documentação de arquitetura aprovada (F0.2 aprovada em 27/11/2026). F1 (fundação técnica) **em andamento** conforme [docs/F1_PLAN.md](docs/F1_PLAN.md): etapas 1 (estrutura do repositório) e 2 (Docker/Mailpit) implementadas; ainda sem funcionalidade de produto. Estado detalhado e ponto de retomada: [docs/SESSION_LOG.md](docs/SESSION_LOG.md).
 
 ## Visão rápida
 
@@ -47,14 +47,43 @@ Plataforma SaaS multi-tenant e white-label de agendamentos para barbearias, sal�
 
 Ao iniciar uma sessão de trabalho: ler `README.md`, `docs/SESSION_LOG.md`, `docs/ROADMAP.md` e os ADRs da tarefa; apresentar o resumo do estado e confirmar o ponto de retomada antes de executar. Ao encerrar: registrar a sessão no `docs/SESSION_LOG.md` (sem apagar registros anteriores). Regras completas no topo do SESSION_LOG.
 
-## Como rodar (previsto ao fim da F1)
+## Como rodar
+
+Pré-requisitos: Node 22.12+ (testado com 24), npm 10+, Docker com Compose v2+.
 
 ```bash
+git clone <repositório> orbia && cd orbia
 npm ci
-docker compose up -d          # Mailpit em http://localhost:8025
-npm run db:migrate:local      # aplica migrations nas D1 locais
-npm run db:seed:local         # 2 estabelecimentos de teste
-npm run dev                   # http://admin.localhost:5173, http://tenant-a.localhost:5173/agendar/ e /painel/
+docker compose up -d          # Mailpit: UI em http://localhost:8025, SMTP em localhost:1025
+npm run check                 # typecheck + lint + formatação
+npm run dev                   # disponível a partir da F1 etapa 3
 ```
 
-Pré-requisitos: Node 22+ (testado com 24), npm 10+, Docker com Compose v2+.
+Ainda não implementados (placeholders que falham com a etapa indicada): `dev`/`build` (etapa 3), `db:generate`/`db:migrate:local` (etapa 4), `db:seed:local` (etapa 5), `test`/`test:integration`/`e2e` (etapa 6). Ao fim da F1, `npm run dev` servirá `http://admin.localhost:5173`, `http://tenant-a.localhost:5173/agendar/` e `/painel/`.
+
+### Variáveis locais
+
+Copie `apps/platform/.dev.vars.example` para `apps/platform/.dev.vars` (ignorado pelo git). Referência: [ENVIRONMENTS.md](docs/ENVIRONMENTS.md) §2.
+
+### Mailpit (e-mail local)
+
+- Só escuta em `127.0.0.1` (a UI não tem autenticação). Mensagens persistem no volume `orbia_mailpit-data`.
+- Teste rápido de SMTP (curl com suporte a SMTP; no Windows, Git Bash):
+
+  ```bash
+  printf 'Subject: teste\r\n\r\nolá\r\n' > /tmp/teste.eml
+  curl --url smtp://localhost:1025 --mail-from dev@orbia.test --mail-rcpt equipe@orbia.test -T /tmp/teste.eml
+  curl http://localhost:8025/api/v1/messages      # ou abrir http://localhost:8025
+  ```
+
+- Parar: `docker compose down` (mantém as mensagens) · apagar tudo: `docker compose down -v`.
+
+### Dev 100% em container (alternativa, ADR-011)
+
+```bash
+docker compose --profile container-dev build app
+docker compose --profile container-dev run --rm app npm ci
+docker compose --profile container-dev up app      # executa `npm run dev` (a partir da etapa 3)
+```
+
+`node_modules` do container fica no volume `orbia_node_modules`, separado do host. Dentro da rede do Compose, o SMTP é `mailpit:1025`.

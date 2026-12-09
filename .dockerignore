@@ -1,0 +1,2 @@
+# A imagem de dev não copia arquivos do contexto (o código entra por bind mount).
+*
