@@ -1,9 +1,14 @@
 {
-  "files": [],
-  "references": [
-    { "path": "packages/domain" },
-    { "path": "packages/contracts" },
-    { "path": "packages/db" },
-    { "path": "apps/platform" }
-  ]
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["@cloudflare/workers-types", "@cloudflare/vitest-plugin/types", "vite/client"]
+  },
+  "include": ["src", "worker", "test", "*.ts"]
 }

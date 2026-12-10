@@ -2,23 +2,5 @@ node_modules/
 dist/
 .wrangler/
 .dev.vars
-.dev.vars.*
-!.dev.vars.example
-.env
-.env.*
-!.env.example
-coverage/
-playwright-report/
-test-results/
+.claude/settings.local.json
 *.log
-.DS_Store
-Thumbs.db
-.vscode/*
-!.vscode/extensions.json
-
-# TypeScript (project references)
-.tsbuild/
-*.tsbuildinfo
-
-# Pacotes de revisão técnica por etapa (CLAUDE.md); não fazem parte do produto
-review/

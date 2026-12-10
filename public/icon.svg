@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- fundo sangrado + desenho dentro da zona segura (80%) para servir também como ícone maskable -->
+  <rect width="512" height="512" fill="#7c3aed"/>
+  <circle cx="256" cy="256" r="110" fill="none" stroke="#fff" stroke-width="36"/>
+  <circle cx="356" cy="168" r="34" fill="#f5d0fe"/>
+</svg>

@@ -1,51 +1,17 @@
-# Serviços de apoio do ambiente LOCAL (ADR-011). Dev padrão: só Mailpit; o app roda nativo (`npm run dev`).
-name: orbia
-
+# Dev opcional em container. Alternativa sem Docker: npm install && npm run db:migrate && npm run dev
 services:
-  mailpit:
-    image: axllent/mailpit:v1.34.1
-    restart: unless-stopped
-    ports:
-      # Só na interface local: a UI/API do Mailpit não tem autenticação.
-      - '127.0.0.1:1025:1025' # SMTP
-      - '127.0.0.1:8025:8025' # UI e API HTTP
-    environment:
-      MP_DATABASE: /data/mailpit.db
-      MP_MAX_MESSAGES: 5000
-      MP_SMTP_AUTH_ACCEPT_ANY: 1
-      MP_SMTP_AUTH_ALLOW_INSECURE: 1
-    volumes:
-      - mailpit-data:/data
-    healthcheck:
-      test: ['CMD', '/mailpit', 'readyz']
-      interval: 10s
-      timeout: 3s
-      retries: 5
-      start_period: 5s
-
-  # Alternativa opcional: dev 100% em container (ADR-011). Ativar com `--profile container-dev`.
   app:
-    profiles: ['container-dev']
-    build:
-      context: .
-      dockerfile: docker/dev.Dockerfile
-    working_dir: /workspace
-    command: ['npm', 'run', 'dev']
+    image: node:24-bookworm # slim não tem ca-certificates; workerd não sobe sem
+    working_dir: /app
+    command: sh -c "npm ci && npm run db:migrate && npm run dev -- --host 0.0.0.0"
+    ports: ["127.0.0.1:5173:5173"] # só localhost: /api/admin ainda sem auth
     environment:
-      # Vite aceita conexões de fora do container; o Worker alcança o Mailpit pela rede do Compose.
-      VITE_HOST: 0.0.0.0
-      VITE_USE_POLLING: 'true'
-      MAILPIT_API_URL: http://mailpit:8025
+      CHOKIDAR_USEPOLLING: "1" # bind mount do Windows não dispara eventos de arquivo
     volumes:
-      - .:/workspace
-      # node_modules do Linux separado do host (binários nativos diferentes do Windows).
-      - node_modules:/workspace/node_modules
-    ports:
-      - '127.0.0.1:5173:5173'
-    depends_on:
-      mailpit:
-        condition: service_healthy
-
+      - .:/app
+      # binários do workerd/esbuild são por SO: node_modules e D1 local do Linux ficam em volumes próprios
+      - node_modules:/app/node_modules
+      - wrangler:/app/.wrangler
 volumes:
-  mailpit-data:
   node_modules:
+  wrangler:

@@ -1,0 +1,5 @@
+# Copiar para .dev.vars (não versionado). Só para dev local.
+SETUP_TOKEN=dev-setup-token
+
+# Admin local criado em dev (só no D1 local): admin@orbia.local / orbia-dev-123
+# Equipe de teste da empresa "bella" (D1 local): equipe@bella.local / bella-dev-123
